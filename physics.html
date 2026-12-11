@@ -83,11 +83,14 @@ function frame(t){
   crouch+=((keys.has('s')?1:0)-crouch)*Math.min(1,elapsed*9);
   armLift+=((keys.has('w')?1:0)-armLift)*Math.min(1,elapsed*8);
   walk+=elapsed*(4+Math.abs(velocityX)*2);
-  const pos=player.translation(),height=mode==='heavy'?1.99:1.59;
-  const nextY=height/2+.04;
-  controller.computeColliderMovement(playerCollider,{x:velocityX*elapsed,y:0});const allowed=controller.computedMovement();player.setNextKinematicTranslation({x:pos.x+allowed.x,y:nextY+allowed.y});
-  if(grip){const hand={x:pos.x+face*((mode==='heavy'?cfg.hReach:.62)+.23),y:pos.y+.25+crouch*.25};cargo.setNextKinematicTranslation?.(hand)}
-  accumulator+=elapsed;while(accumulator>=FIXED_DT){world.step();accumulator-=FIXED_DT}
+  accumulator+=elapsed;
+  while(accumulator>=FIXED_DT){
+   const pos=player.translation();
+   controller.computeColliderMovement(playerCollider,{x:velocityX*FIXED_DT,y:0});
+   const allowed=controller.computedMovement();
+   player.setNextKinematicTranslation({x:pos.x+allowed.x,y:pos.y+allowed.y});
+   world.step();accumulator-=FIXED_DT;
+  }
   const cargoVel=cargo.linvel();if(Math.hypot(cargoVel.x,cargoVel.y)>24)cargo.setLinvel({x:cargoVel.x*.5,y:cargoVel.y*.5},true);
  }
  render();requestAnimationFrame(frame);
