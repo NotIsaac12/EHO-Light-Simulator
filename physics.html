@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Э.Х.О. — физическая песочница</title><style>
 :root{color-scheme:dark;--bg:#091111;--panel:#111d1d;--line:#29413b;--muted:#91a5a2;--text:#e7f0ed;--green:#4cddb2}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3934,transparent 58%),var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:22px}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:.16em;font-weight:800}h1{font-size:30px;margin:3px 0}.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px}.panel{background:linear-gradient(145deg,#142020,#101819);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bar{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}.bar b{font-size:12px}.stage{padding:9px;background:#0b1516}canvas{display:block;width:100%;height:auto;aspect-ratio:1100/620;border-radius:9px}.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:12px}.modes button,.actions button{background:#172626;color:var(--text);border:1px solid #2b4140;padding:10px;border-radius:8px;cursor:pointer;font-weight:650}.modes button.active,.actions .primary{background:#174d40;border-color:#2e9b7a}.controls{padding:14px;display:grid;gap:12px}.control label{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px}.value{color:#a1f0d7;font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--green)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 14px 14px}.stat{padding:9px;background:#0d1717;border:1px solid #203231;border-radius:9px}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{font-size:17px}.help{padding:0 14px 14px;color:var(--muted);font-size:11px}.notice{margin-top:13px;padding:12px 14px;border:1px solid #3b4738;background:#171c16;border-radius:10px;color:#c5d0bd;font-size:11px}@media(max-width:900px){.layout{grid-template-columns:1fr}.head{display:block}}@media(max-width:520px){main{padding:10px}.modes{grid-template-columns:1fr 1fr}}
 </style></head><body><main><header class="head"><div><div class="eyebrow">Э.Х.О. · RAPIER 2D PHYSICS</div><h1>Физическая песочница</h1><div class="muted">Управляй физическими звеньями. Масса, сила тяжести, столкновения, шарниры и импульсы рассчитываются движком.</div></div><div class="value" id="engineState">ЗАГРУЗКА ДВИЖКА…</div></header>
-<div class="layout"><section class="panel"><div class="bar"><b>ФИЗИЧЕСКАЯ СЦЕНА · ВИД СБОКУ</b><span class="value" id="modeName">ЧЕЛОВЕК</span></div><div class="stage"><canvas id="scene" width="1100" height="620"></canvas></div><div class="modes"><button class="active" data-mode="human">Человек</button><button data-mode="light">Light</button><button data-mode="pro">Pro</button><button data-mode="heavy">Heavy</button></div><div class="help">A / D — идти влево/вправо · W / S — наклонять корпус · E — взять/отпустить ящик · ПРОБЕЛ — бросить · R — перезапустить · мышью можно перетаскивать ящик.</div></section>
+<div class="layout"><section class="panel"><div class="bar"><b>ФИЗИЧЕСКАЯ СЦЕНА · ВИД СБОКУ</b><span class="value" id="modeName">ЧЕЛОВЕК</span></div><div class="stage"><canvas id="scene" width="1100" height="620"></canvas></div><div class="modes"><button class="active" data-mode="human">Человек</button><button data-mode="light">Light</button><button data-mode="pro">Pro</button><button data-mode="heavy">Heavy</button></div><div class="help">A / D — идти влево/вправо · S — присесть · W — поднять руки · E — взять/отпустить ящик · ПРОБЕЛ — бросить · R — перезапустить · мышью можно перетаскивать ящик.</div></section>
 <aside class="panel"><div class="bar"><b>ПАРАМЕТРЫ МОДЕЛИ</b><span class="value">SI · кг / м / с</span></div><div class="controls">
 <div class="control"><label>Масса человека <span class="value" id="bodyMassV">75 кг</span></label><input id="bodyMass" type="range" min="55" max="110" value="75"></div>
 <div class="control"><label>Масса груза <span class="value" id="massV">40 кг</span></label><input id="mass" type="range" min="5" max="100" value="40"></div>
@@ -48,7 +48,7 @@ function throwBox(){if(grip){world.removeImpulseJoint(grip,true);grip=null}const
 const keys=new Set();window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup','arrowdown'].includes(k))e.preventDefault();if(!keys.has(k)){if(k==='e')pick();if(k==='r')reset();if(k===' ')throwBox()}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function drawCharacter(){
  const p=screen(player.translation()),heavy=mode==='heavy',unit=heavy?1.24:1;
- ctx.save();ctx.translate(p.x,p.y);ctx.scale(face,1);
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(face,1-crouch*.22);
  const torsoW=heavy?43:27, torsoH=heavy?104:78, legH=heavy?76:65;
  // legs and articulated-looking knees are drawn as a controlled animation, not free rigid bodies
  const phase=walk, stride=Math.sin(phase)*Math.min(1,Math.abs(velocityX)/1.8);
@@ -80,11 +80,11 @@ function frame(t){
   const maxSpeed=mode==='heavy'?1.5:mode==='pro'?2.8:mode==='light'?2.35:2.1;
   velocityX+=(direction*maxSpeed-velocityX)*Math.min(1,elapsed*9);
   if(!direction)velocityX*=Math.max(0,1-elapsed*8);
-  crouch+=(keys.has('s')?1:0-crouch)*Math.min(1,elapsed*9);
-  armLift+=(keys.has('w')?1:0-armLift)*Math.min(1,elapsed*8);
+  crouch+=((keys.has('s')?1:0)-crouch)*Math.min(1,elapsed*9);
+  armLift+=((keys.has('w')?1:0)-armLift)*Math.min(1,elapsed*8);
   walk+=elapsed*(4+Math.abs(velocityX)*2);
   const pos=player.translation(),height=mode==='heavy'?1.99:1.59;
-  const nextY=height/2+.04-crouch*.22;
+  const nextY=height/2+.04;
   player.setNextKinematicTranslation({x:pos.x+velocityX*elapsed,y:nextY});
   if(grip){const hand={x:pos.x+face*((mode==='heavy'?cfg.hReach:.62)+.23),y:pos.y+.25+crouch*.25};cargo.setNextKinematicTranslation?.(hand)}
   accumulator+=elapsed;while(accumulator>=FIXED_DT){world.step();accumulator-=FIXED_DT}
