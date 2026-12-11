@@ -44,7 +44,7 @@ const foot1=makeBody(2.31,.075,.42*f,.13*f,m*.045,'#b7c8bf');
 const foot2=makeBody(2.67,.075,.42*f,.13*f,m*.045,'#b7c8bf');
 foot1.data.kind=foot2.data.kind='foot';
 const ankle1=hinge(s1,foot1,0,-.2*f,-.02*f,.065*f,[-.35,.35],{stiffness:45,damping:7});
-const ankle2=hinge(s2,foot2,0,-.2*f,-.02*f,[-.35,.35],{stiffness:45,damping:7});
+const ankle2=hinge(s2,foot2,0,-.2*f,-.02*f,.065*f,[-.35,.35],{stiffness:45,damping:7});
 const reach=heavy?cfg.hReach:.72;
 const arm=makeBody(2.4+.21*f+reach*.48*f,1.65+.29*f-reach*.5*f,.16*f,reach*f,m*.06,heavy?'#3e9478':'#aebdb6');
 const shoulder=hinge(torso,arm,.21*f,.29*f,-reach*.48*f,reach*.5*f,[-1.2,1.2],{stiffness:mode==='human'?8:35,damping:4});
