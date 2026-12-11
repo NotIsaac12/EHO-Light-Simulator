@@ -23,25 +23,25 @@ for(const id of Object.keys(cfg)){const el=$(id),out=$(id+'V');el.addEventListen
 let world,bodies=[],actor={},cargo,grip=null,mode='human',paused=false,last=0,drag=false;
 const scale=105,origin={x:250,y:520},screen=p=>({x:origin.x+p.x*scale,y:origin.y-p.y*scale});
 function makeBody(x,y,w,h,m,color,fixed=false){const d=fixed?RAPIER.RigidBodyDesc.fixed():RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y).setLinearDamping(.35).setAngularDamping(1.1);const b=world.createRigidBody(d);world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2).setDensity(m/(w*h)).setFriction(.9).setRestitution(0),b);b.data={w,h,color};bodies.push(b);return b}
-function hinge(a,b,ax,ay,bx,by){const joint=world.createImpulseJoint(RAPIER.JointData.revolute({x:ax,y:ay},{x:bx,y:by}),a,b,true);joint.setContactsEnabled(false);return joint}
+function hinge(a,b,ax,ay,bx,by,limits=null,motor=null){const data=RAPIER.JointData.revolute({x:ax,y:ay},{x:bx,y:by});if(limits){data.limitsEnabled=true;data.limits=limits}const joint=world.createImpulseJoint(data,a,b,true);joint.setContactsEnabled(false);if(motor)joint.configureMotorPosition(0,motor.stiffness,motor.damping);return joint}
 function setup(){world=new RAPIER.World({x:0,y:-9.81});world.timestep=1/60;world.numSolverIterations=12;world.numInternalPgsIterations=4;bodies=[];grip=null;makeBody(4.5,-.15,30,.3,1,'#50645b',true);
 const heavy=mode==='heavy',f=heavy?2.3:1,m=heavy?cfg.hMass:cfg.bodyMass;
 const pelvis=makeBody(2.4,1.05,.48*f,.28*f,m*.18,heavy?'#397b68':'#aabbb3');
 const torso=makeBody(2.4,1.65,.42*f,.92*f,m*.32,heavy?'#286b59':'#c3d0ca');
-hinge(pelvis,torso,0,.14*f,0,-.46*f);
+const spine=hinge(pelvis,torso,0,.14*f,0,-.46*f,[-.45,.45],{stiffness:mode==='human'?22:90,damping:mode==='human'?4:12});
 // Бёдра и голени стоят ровно над полом; точки шарниров совпадают геометрически.
 const thighY=.66,thighH=.5,shinY=.21,shinH=.4;
 const t1=makeBody(2.22,thighY,.2*f,thighH*f,m*.12,'#347d69');
 const s1=makeBody(2.22,shinY,.18*f,shinH*f,m*.09,'#9eafa7');
-hinge(pelvis,t1,-.12*f,-.14*f,0,.25*f);
-hinge(t1,s1,0,-.25*f,0,.2*f);
+const hip1=hinge(pelvis,t1,-.12*f,-.14*f,0,.25*f,[-.65,.65],{stiffness:mode==='human'?18:65,damping:mode==='human'?3:9});
+const knee1=hinge(t1,s1,0,-.25*f,0,.2*f,[-1.45,.12],{stiffness:mode==='human'?12:55,damping:mode==='human'?2:8});
 const t2=makeBody(2.58,thighY,.2*f,thighH*f,m*.12,'#347d69');
 const s2=makeBody(2.58,shinY,.18*f,shinH*f,m*.09,'#9eafa7');
-hinge(pelvis,t2,.12*f,-.14*f,0,.25*f);
-hinge(t2,s2,0,-.25*f,0,.2*f);
+const hip2=hinge(pelvis,t2,.12*f,-.14*f,0,.25*f,[-.65,.65],{stiffness:mode==='human'?18:65,damping:mode==='human'?3:9});
+const knee2=hinge(t2,s2,0,-.25*f,0,.2*f,[-1.45,.12],{stiffness:mode==='human'?12:55,damping:mode==='human'?2:8});
 const reach=heavy?cfg.hReach:.72;
 const arm=makeBody(2.4+reach*.48,1.73,.16*f,reach*f,m*.06,heavy?'#3e9478':'#aebdb6');
-hinge(torso,arm,.21*f,.29*f,-reach*.48*f,reach*.29*f);
+const shoulder=hinge(torso,arm,.21*f,.29*f,-reach*.48*f,reach*.5*f,[-1.2,1.2],{stiffness:mode==='human'?8:35,damping:4});
 const head=makeBody(2.4,2.26,.32*f,.32*f,m*.04,'#c5d1cc');
 hinge(torso,head,0,.46*f,0,-.16*f);
 actor={pelvis,torso,arm,head};
@@ -54,7 +54,8 @@ function throwBox(){if(grip){world.removeImpulseJoint(grip,true);grip=null}cargo
 const keys=new Set();window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup','arrowdown'].includes(k))e.preventDefault();if(!keys.has(k)){if(k==='e')pick();if(k==='r')reset();if(k===' ')throwBox()}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function draw(b){const p=screen(b.translation()),u=b.data;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-b.rotation());ctx.fillStyle=u.color;ctx.strokeStyle='#72d9b4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-u.w*scale/2,-u.h*scale/2,u.w*scale,u.h*scale,8);ctx.fill();ctx.stroke();ctx.restore()}
 function render(){ctx.clearRect(0,0,1100,620);ctx.fillStyle='#0b1516';ctx.fillRect(0,0,1100,620);ctx.strokeStyle='#1d3430';for(let x=0;x<1100;x+=42){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,520);ctx.stroke()}ctx.fillStyle='#344d44';ctx.fillRect(0,520,1100,100);for(const b of bodies)draw(b);const a=actor.torso.translation(),ang=actor.torso.rotation()*180/Math.PI,v=actor.torso.linvel();$('angle').textContent=ang.toFixed(1)+'°';$('totalMass').textContent=(mode==='heavy'?cfg.hMass+cfg.hLoad:cfg.bodyMass+cfg.mass)+' кг';$('energy').textContent=(.5*(mode==='heavy'?cfg.hMass:cfg.bodyMass)*(v.x*v.x+v.y*v.y)).toFixed(1)+' Дж';$('jointLoad').textContent=(Math.abs(actor.torso.angvel())*20).toFixed(1)+' Н·м';$('cargoState').textContent=grip?'Закреплён':cargo.translation().y<.5?'На земле':'В движении'}
-function frame(t){last=t;if(!paused){if(keys.has('a'))actor.pelvis.applyImpulse({x:-.6,y:0},true);if(keys.has('d'))actor.pelvis.applyImpulse({x:.6,y:0},true);const batteryLimit=mode==='heavy'?Math.min(1,cfg.hBattery/80):1;const max=mode==='light'?cfg.stiff:mode==='pro'?cfg.muscle:mode==='heavy'?cfg.hTorque*batteryLimit:0;let torque=-actor.torso.rotation()*(mode==='light'?cfg.stiff:mode==='pro'?90:mode==='heavy'?cfg.hTorque*.08:0)-actor.torso.angvel()*(mode==='pro'?18:mode==='heavy'?500:4);if(keys.has('w'))torque+=max*.2;if(keys.has('s'))torque-=max*.2;actor.torso.applyTorqueImpulse(Math.max(-max,Math.min(max,torque))/60,true);world.step()}render();requestAnimationFrame(frame)}
+const MAX_LINEAR_SPEED=8,MAX_ANGULAR_SPEED=10;
+function frame(t){const dt=Math.min((t-last)/1000||1/60,.05);last=t;if(!paused){if(keys.has('a'))actor.pelvis.applyImpulse({x:-.12,y:0},true);if(keys.has('d'))actor.pelvis.applyImpulse({x:.12,y:0},true);const batteryLimit=mode==='heavy'?Math.min(1,cfg.hBattery/80):1;const max=mode==='light'?cfg.stiff:mode==='pro'?cfg.muscle:mode==='heavy'?cfg.hTorque*batteryLimit:45;let torque=-actor.torso.rotation()*(mode==='light'?cfg.stiff:mode==='pro'?90:mode==='heavy'?cfg.hTorque*.08:35)-actor.torso.angvel()*(mode==='pro'?18:mode==='heavy'?500:8);if(keys.has('w'))torque+=max*.2;if(keys.has('s'))torque-=max*.2;actor.torso.applyTorqueImpulse(Math.max(-max,Math.min(max,torque))*dt,true);world.step();for(const b of bodies){const v=b.linvel(),speed=Math.hypot(v.x,v.y);if(speed>MAX_LINEAR_SPEED)b.setLinvel({x:v.x*MAX_LINEAR_SPEED/speed,y:v.y*MAX_LINEAR_SPEED/speed},true);const av=b.angvel();if(Math.abs(av)>MAX_ANGULAR_SPEED)b.setAngvel(Math.sign(av)*MAX_ANGULAR_SPEED,true)}}render();requestAnimationFrame(frame)}
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Продолжить':'Пауза'};$('reset').onclick=reset;
 let dragging=false;canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)*1100/r.width,my=(e.clientY-r.top)*620/r.height,p=screen(cargo.translation());if(Math.hypot(mx-p.x,my-p.y)<45){dragging=true;canvas.setPointerCapture(e.pointerId)}});canvas.addEventListener('pointermove',e=>{if(!dragging)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*1100/r.width,y=(e.clientY-r.top)*620/r.height;cargo.setTranslation({x:(x-origin.x)/scale,y:(origin.y-y)/scale},true);cargo.setLinvel({x:0,y:0},true)});canvas.addEventListener('pointerup',()=>dragging=false);
 try{await RAPIER.init();$('engineState').textContent='RAPIER ГОТОВ';$('status').textContent='Rapier 2D: динамические тела, столкновения и шарниры активны.';setup();requestAnimationFrame(frame)}catch(err){$('engineState').textContent='ОШИБКА ДВИЖКА';$('status').textContent='Не удалось запустить Rapier: '+(err?.stack||err?.message||String(err));console.error(err)}
