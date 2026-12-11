@@ -149,4 +149,92 @@ c.font='14px system-ui';c.fillText('ЗАКРЫТАЯ КАБИНА ОПЕРАТО
 c.textAlign='center';c.font='12px system-ui';c.fillStyle='#8cebd0';c.fillText('ШАГАЮЩЕЕ ШАССИ · ГИДРАВЛИЧЕСКИЕ / ЭЛЕКТРИЧЕСКИЕ ШАРНИРЫ',610,674);
 }function update(){let m=v('hMass'),load=v('hLoad'),reach=v('hReach'),torque=v('hTorque'),battery=v('hBattery');$('hMassV').textContent=fmt(m)+' кг';$('hLoadV').textContent=fmt(load)+' кг';$('hReachV').textContent=reach.toFixed(2).replace('.',',')+' м';$('hTorqueV').textContent=fmt(torque)+' Н·м';$('hSpeedV').textContent=v('hSpeed').toFixed(1).replace('.',',')+' км/ч';$('hBatteryV').textContent=fmt(battery)+' кВт·ч';let byTorque=torque/(9.81*reach),byStability=m*.28*(.65/reach),rated=Math.min(byTorque,byStability),margin=(byStability-load)/Math.max(byStability,1)*100;$('hRated').textContent=fmt(rated)+' кг';$('hStability').textContent=fmt(margin)+'%';$('hDemand').textContent=fmt(load*9.81*reach)+' Н·м';$('hRuntime').textContent=(battery/(8+v('hSpeed')*1.8)).toFixed(1).replace('.',',')+' ч';$('heavyPhase').textContent=load<=rated?'РАСЧЁТНЫЙ РЕЖИМ':'ПРЕВЫШЕНА ОЦЕНОЧНАЯ ГРУЗОПОДЪЁМНОСТЬ';draw()}
 function frame(now){if(!moving)return;let dt=Math.min(.05,(now-last)/1000||0);last=now;phase+=dt*(v('hSpeed')/3);if(phase>=12){phase=12;moving=false;$('hAnimate').textContent='▶ Повторить';$('heavyPhase').textContent='ГРУЗ ПОСТАВЛЕН СБОКУ';}draw();if(moving)raf=requestAnimationFrame(frame)}
-$('hAnimate').onclick=()=>{if(!moving&&phase>=12)phase=0;moving=!moving;$('hAnimate').textContent=moving?'Ⅱ Пауза':'▶ Продолжить';if(moving){last=performance.now();raf=requestAnimationFrame(frame)}else cancelAnimationFrame(raf)};$('hReset').onclick=()=>{moving=false;phase=0;cancelAnimationFrame(raf);$('hAnimate').textContent='▶ Движение';update()};ids.forEach(id=>$(id).addEventListener('input',update));update()})();</script></body></html>
+$('hAnimate').onclick=()=>{if(!moving&&phase>=12)phase=0;moving=!moving;$('hAnimate').textContent=moving?'Ⅱ Пауза':'▶ Продолжить';if(moving){last=performance.now();raf=requestAnimationFrame(frame)}else cancelAnimationFrame(raf)};$('hReset').onclick=()=>{moving=false;phase=0;cancelAnimationFrame(raf);$('hAnimate').textContent='▶ Движение';update()};ids.forEach(id=>$(id).addEventListener('input',update));update()})();</script>
+<style>
+.game-wrap{margin-top:18px}.game-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px}.game-canvas{padding:10px;background:#091314}.game-canvas canvas{width:100%;height:auto;aspect-ratio:1000/520;display:block;border-radius:10px}.game-side{padding:15px}.game-side h3{font-size:13px;margin:0 0 10px}.game-side p{font-size:12px;color:#a8bbb4}.game-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}.game-buttons button,.game-keys button{background:#172a27;color:#e7f0ed;border:1px solid #34564c;border-radius:8px;padding:10px;cursor:pointer}.game-buttons button.active{background:#17634d;border-color:#4cddb2}.game-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.game-keys button{font-weight:700}.game-hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}.game-stat{background:#0d1717;border:1px solid #203633;border-radius:9px;padding:9px}.game-stat small{display:block;color:#91a5a2;font-size:10px}.game-stat b{font-size:17px}.game-help{padding:0 14px 14px;color:#9eb2aa;font-size:11px}@media(max-width:850px){.game-grid{grid-template-columns:1fr}.game-hud{grid-template-columns:1fr 1fr}}
+</style>
+<section class="panel game-wrap">
+ <div class="panelhead"><h2>Э.Х.О. · ФИЗИЧЕСКАЯ ПЕСОЧНИЦА</h2><span class="value" id="gameState">ГОТОВ К ИГРЕ</span></div>
+ <div class="game-grid">
+  <div>
+   <div class="game-canvas"><canvas id="gameCanvas" width="1000" height="520" aria-label="Интерактивная 2D физическая игра"></canvas></div>
+   <div class="game-hud">
+    <div class="game-stat"><small>Скорость</small><b id="gSpeed">0.0 м/с</b></div>
+    <div class="game-stat"><small>Груз</small><b id="gLoad">На земле</b></div>
+    <div class="game-stat"><small>Дальность броска</small><b id="gDistance">—</b></div>
+    <div class="game-stat"><small>Результат</small><b id="gScore">0 м</b></div>
+   </div>
+   <div class="game-help">Цель: подними ящик, разгонись и брось как можно дальше. Можно играть клавиатурой или кнопками. Персонаж и груз подчиняются упрощённой физике.</div>
+  </div>
+  <aside class="game-side">
+   <h3>ВЫБЕРИ ТЕХНИКУ</h3>
+   <div class="game-buttons">
+    <button class="active" data-player="human">Человек</button><button data-player="light">Light</button>
+    <button data-player="pro">Pro</button><button data-player="heavy">Heavy</button>
+   </div>
+   <h3 style="margin-top:18px">УПРАВЛЕНИЕ</h3>
+   <p><b>A / D</b> — идти влево / вправо<br><b>W</b> — присесть / согнуть ноги<br><b>E</b> — поднять или отпустить груз<br><b>ПРОБЕЛ</b> — бросить груз<br><b>R</b> — вернуть груз и начать заново</p>
+   <div class="game-keys">
+    <button data-key="a">◀</button><button data-key="w">▼</button><button data-key="d">▶</button>
+    <button data-key="e">Взять</button><button data-key=" ">Бросить</button><button data-key="r">Сброс</button>
+   </div>
+   <p id="gTip">Подойди к ящику, нажми E, затем разгонись и бросай пробелом.</p>
+  </aside>
+ </div>
+</section>
+<script>
+(()=> {
+ const canvas=document.getElementById('gameCanvas'),c=canvas.getContext('2d'),$=id=>document.getElementById(id);
+ const W=1000,H=520,ground=420,keys=new Set();let player='human',x=180,vx=0,crouch=0,held=false,charge=0,box={x:300,y:ground-34,vx:0,vy:0,w:54,h:44,air:false},score=0,lastDistance=0,flash=0;
+ const names={human:'Человек',light:'Э.Х.О. Light',pro:'Э.Х.О. Pro',heavy:'Э.Х.О. Heavy'};
+ function reset(){x=180;vx=0;crouch=0;held=false;charge=0;box={x:300,y:ground-34,vx:0,vy:0,w:54,h:44,air:false};$('gameState').textContent='ГОТОВ К ИГРЕ';$('gTip').textContent='Подойди к ящику, нажми E, затем разгонись и бросай пробелом.';updateHud()}
+ function action(k){if(k==='a'||k==='d'||k==='w'){keys.add(k);return}if(k==='e'){if(held){held=false;box.x=x+52;box.y=ground-box.h;box.vx=vx;box.vy=0;box.air=false}else if(!box.air&&Math.abs((box.x+box.w/2)-x)<105){held=true;box.vx=0;box.vy=0;$('gameState').textContent='ГРУЗ В РУКАХ'}return}if(k===' '&&held){held=false;let power=Math.min(1.8,Math.abs(vx)*.22+.55+charge*.012);box.x=x+58;box.y=ground-95-crouch*22;box.vx=Math.max(4.5,Math.abs(vx)*1.5+power*4);box.vy=-5.8-power*4.5;box.air=true;$('gameState').textContent='БРОСОК!';$('gTip').textContent='Груз летит! Дождись приземления и сравни дальность.';return}if(k==='r')reset()}
+ document.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>{player=b.dataset.player;document.querySelectorAll('[data-player]').forEach(q=>q.classList.toggle('active',q===b));reset();$('gameState').textContent=names[player].toUpperCase()});
+ document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();action(k)};b.onpointerup=()=>keys.delete(k);b.onpointerleave=()=>keys.delete(k)});
+ window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowdown'].includes(k))e.preventDefault();if(k==='arrowleft')k='a';if(k==='arrowright')k='d';if(k==='arrowdown')k='w';if(!e.repeat)action(k);});window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft')k='a';if(k==='arrowright')k='d';if(k==='arrowdown')k='w';keys.delete(k)});
+ function roundRect(x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke()}}
+ function drawPerson(){let heavy=player==='heavy',scale=heavy?1.55:1,baseX=x,footY=ground,lean=clamp(vx*.035,-.22,.22),bend=crouch;
+ const sx=baseX,hipY=footY-(heavy?140:105)+bend*25,shoulderY=hipY-(heavy?115:95)+lean*30,headY=shoulderY-35;
+ c.lineCap='round';c.lineJoin='round';
+ if(heavy){
+  // Side-on bipedal Heavy with enclosed cockpit, visible operator, articulated arms and knees.
+  roundRect(sx-43,shoulderY-42,91,112,16,'#254a40','#66d8b2');roundRect(sx-32,shoulderY-30,69,49,10,'#173943','#9be9d6');c.fillStyle='#b9d1c8';c.beginPath();c.arc(sx,shoulderY-10,9,0,Math.PI*2);c.fill();
+  roundRect(sx-37,hipY-8,78,40,9,'#285448','#63d6ae');
+  let kneeX=sx+10+bend*18,kneeY=footY-55;
+  c.strokeStyle='#287f69';c.lineWidth=24;c.beginPath();c.moveTo(sx-18,hipY+15);c.lineTo(sx-30,kneeY);c.lineTo(sx-34,footY-8);c.stroke();
+  c.strokeStyle='#287f69';c.beginPath();c.moveTo(sx+22,hipY+15);c.lineTo(kneeX,kneeY);c.lineTo(sx+32,footY-8);c.stroke();
+  [ [sx-30,kneeY],[kneeX,kneeY] ].forEach(p=>{c.fillStyle='#9cebd4';c.beginPath();c.arc(p[0],p[1],9,0,Math.PI*2);c.fill()});
+  c.strokeStyle='#318d71';c.lineWidth=17;c.beginPath();c.moveTo(sx-36,shoulderY+2);c.lineTo(sx-65,shoulderY+57);c.lineTo(sx-5,shoulderY+90);c.stroke();
+  c.fillStyle='#9cebd4';c.beginPath();c.arc(sx-65,shoulderY+57,9,0,Math.PI*2);c.fill();
+ }else{
+  c.strokeStyle='#c1cec8';c.lineWidth=17;c.beginPath();c.moveTo(sx,hipY);c.lineTo(sx+Math.sin(lean)*70,shoulderY);c.stroke();
+  c.fillStyle='#c1cec8';c.beginPath();c.arc(sx+Math.sin(lean)*76,headY,17,0,Math.PI*2);c.fill();
+  c.strokeStyle='#9baea6';c.lineWidth=12;c.beginPath();c.moveTo(sx,hipY+4);c.lineTo(sx-15,footY-45);c.lineTo(sx-5,footY-5);c.stroke();
+  c.beginPath();c.moveTo(sx,hipY+4);c.lineTo(sx+24,footY-47);c.lineTo(sx+32,footY-5);c.stroke();
+  c.strokeStyle='#aebdb6';c.lineWidth=9;c.beginPath();c.moveTo(sx+Math.sin(lean)*65,shoulderY+8);c.lineTo(sx+40,shoulderY+55);c.lineTo(sx+55,shoulderY+78);c.stroke();
+  if(player==='light'||player==='pro'){c.strokeStyle='#4cddb2';c.lineWidth=7;c.beginPath();c.moveTo(sx-17,hipY+2);c.lineTo(sx-22,shoulderY+12);c.stroke();c.fillStyle='#a0f1d8';c.beginPath();c.arc(sx-22,shoulderY+12,6,0,Math.PI*2);c.fill()}
+  if(player==='pro'){c.strokeStyle='#4cddb2';c.lineWidth=5;c.beginPath();c.moveTo(sx-9,hipY);c.lineTo(sx-20,footY-45);c.moveTo(sx+10,hipY);c.lineTo(sx+25,footY-45);c.stroke()}
+ }
+ if(held){roundRect(sx+40,shoulderY+42,box.w,box.h,5,'#a97845','#e4bd83');c.fillStyle='#231b14';c.font='bold 13px system-ui';c.fillText('ГРУЗ',sx+49,shoulderY+68)}
+ }
+ function draw(){c.clearRect(0,0,W,H);c.fillStyle='#0b1516';c.fillRect(0,0,W,H);
+ let grad=c.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#102321');grad.addColorStop(1,'#0b1516');c.fillStyle=grad;c.fillRect(0,0,W,H);
+ c.strokeStyle='#1c3530';c.lineWidth=1;for(let i=0;i<W;i+=40){c.beginPath();c.moveTo(i,0);c.lineTo(i,ground);c.stroke()}for(let j=20;j<ground;j+=40){c.beginPath();c.moveTo(0,j);c.lineTo(W,j);c.stroke()}
+ c.fillStyle='#314a43';c.fillRect(0,ground,W,H-ground);c.fillStyle='#5e8a77';c.fillRect(0,ground,W,4);
+ // distance markers
+ c.fillStyle='#91a5a2';c.font='11px system-ui';c.textAlign='center';for(let m=0;m<10;m++){let px=70+m*100;c.fillText(m+' м',px,ground+25);c.strokeStyle='#486459';c.beginPath();c.moveTo(px,ground);c.lineTo(px,ground+8);c.stroke()}
+ drawPerson();if(!held){roundRect(box.x,box.y,box.w,box.h,5,'#a97845','#e2b77f');c.strokeStyle='#d5aa72';c.lineWidth=2;c.beginPath();c.moveTo(box.x+8,box.y+8);c.lineTo(box.x+box.w-8,box.y+8);c.stroke();c.fillStyle='#211b16';c.font='bold 12px system-ui';c.fillText('ГРУЗ',box.x+8,box.y+27)}
+ c.textAlign='left';c.fillStyle='#cde6dc';c.font='bold 15px system-ui';c.fillText(names[player],22,30);c.fillStyle='#91a5a2';c.font='12px system-ui';c.fillText('2D PHYSICS PLAYGROUND',22,50);
+ if(box.air){c.strokeStyle='#4cddb2';c.setLineDash([5,6]);c.beginPath();c.moveTo(box.x+box.w/2,box.y+box.h/2);c.lineTo(box.x+box.vx*9,box.y-50);c.stroke();c.setLineDash([])}
+ }
+ function updateHud(){ $('gSpeed').textContent=Math.abs(vx*.55).toFixed(1)+' м/с';$('gLoad').textContent=held?'В руках':box.air?'В полёте':'На земле';$('gDistance').textContent=box.air?'Летит':lastDistance?lastDistance.toFixed(1)+' м':'—';$('gScore').textContent=score.toFixed(1)+' м'}
+ function tick(){let accel=player==='heavy'?.22:player==='pro'?.34:player==='light'?.29:.38,max=player==='heavy'?3.2:5.2;
+ if(keys.has('a'))vx-=accel;if(keys.has('d'))vx+=accel;vx*=keys.has('a')||keys.has('d')?.985:.91;vx=Math.max(-max,Math.min(max,vx));x+=vx*2.1;x=Math.max(55,Math.min(940,x));crouch+=(keys.has('w')?1:0-crouch)*.14;if(!keys.has('w'))crouch*=.82;
+ if(held&&keys.has(' '))charge=Math.min(80,charge+1);
+ if(!held){box.x+=box.vx;box.y+=box.vy;if(box.air){box.vy+=.32;box.vx*=.995;if(box.y+box.h>=ground){box.y=ground-box.h;box.vy=0;box.vx=0;box.air=false;let dist=Math.max(0,(box.x-300)/45);lastDistance=dist;score=Math.max(score,dist);$('gameState').textContent='ГРУЗ ПРИЗЕМЛИЛСЯ';$('gTip').textContent='Результат: '+dist.toFixed(1)+' м. Нажми R для новой попытки.';}}else{box.y=ground-box.h;}}
+ draw();updateHud();requestAnimationFrame(tick)}
+ function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+ reset();tick();
+})();
+</script>
+</body></html>
