@@ -20,7 +20,7 @@ import RAPIER from 'https://esm.sh/@dimforge/rapier2d-compat@0.21.0';
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d');
 const cfg={bodyMass:75,mass:40,stiff:35,muscle:125,hMass:1800,hLoad:300,hReach:.65,hTorque:4000,hBattery:80};
 for(const id of Object.keys(cfg)){const el=$(id),out=$(id+'V');el.addEventListener('input',()=>{cfg[id]=+el.value;out.textContent=el.value+(id==='stiff'?' Н·м/рад':id==='muscle'||id==='hTorque'?' Н·м':id==='hReach'?' м':id==='hBattery'?' кВт·ч':' кг');if(['bodyMass','mass','hMass','hLoad','hReach'].includes(id)&&world)reset()})}
-let world,player,cargo,grip=null,mode='human',paused=false,last=0,dragging=false,walk=0,face=1,crouch=0,armLift=0;
+let world,player,playerCollider,controller,cargo,grip=null,mode='human',paused=false,last=0,dragging=false,walk=0,face=1,crouch=0,armLift=0;
 const bodies=[],scale=105,origin={x:250,y:520},screen=p=>({x:origin.x+p.x*scale,y:origin.y-p.y*scale});
 function setup(){
  world=new RAPIER.World({x:0,y:-9.81});world.timestep=1/60;world.numSolverIterations=8;
@@ -28,7 +28,7 @@ function setup(){
  world.createCollider(RAPIER.ColliderDesc.cuboid(15,.15).setFriction(.9),floor);
  const heavy=mode==='heavy',height=heavy?1.95:1.55,radius=heavy?.34:.22;
  player=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(2.4,height/2+.04).setLinearDamping(0));
- world.createCollider(RAPIER.ColliderDesc.capsule(height/2-radius,radius).setFriction(.85),player);
+ playerCollider=world.createCollider(RAPIER.ColliderDesc.capsule(height/2-radius,radius).setFriction(.85),player);controller=world.createCharacterController(.01);controller.setApplyImpulsesToDynamicBodies(true);
  cargo=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(3.55,.27).setLinearDamping(.08).setAngularDamping(.25));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.24,.21).setDensity((heavy?Math.max(1,cfg.hLoad):cfg.mass)/(.48*.42)).setFriction(.75).setRestitution(.08),cargo);
  grip=null;walk=0;crouch=0;armLift=0;
@@ -85,7 +85,7 @@ function frame(t){
   walk+=elapsed*(4+Math.abs(velocityX)*2);
   const pos=player.translation(),height=mode==='heavy'?1.99:1.59;
   const nextY=height/2+.04;
-  player.setNextKinematicTranslation({x:pos.x+velocityX*elapsed,y:nextY});
+  controller.computeColliderMovement(playerCollider,{x:velocityX*elapsed,y:0});const allowed=controller.computedMovement();player.setNextKinematicTranslation({x:pos.x+allowed.x,y:nextY+allowed.y});
   if(grip){const hand={x:pos.x+face*((mode==='heavy'?cfg.hReach:.62)+.23),y:pos.y+.25+crouch*.25};cargo.setNextKinematicTranslation?.(hand)}
   accumulator+=elapsed;while(accumulator>=FIXED_DT){world.step();accumulator-=FIXED_DT}
   const cargoVel=cargo.linvel();if(Math.hypot(cargoVel.x,cargoVel.y)>24)cargo.setLinvel({x:cargoVel.x*.5,y:cargoVel.y*.5},true);
