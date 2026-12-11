@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Э.Х.О. Light — интерактивный симулятор</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1112;--panel:#111b1c;--line:#243637;--muted:#91a5a2;--text:#e7f0ed;--accent:#48d6ad;--accent2:#a1f0d7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -20%,#193331 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:28px 22px 40px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:20px}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;font-weight:800}.title{font-size:clamp(25px,4vw,38px);font-weight:750;letter-spacing:-.04em;margin:4px 0}.sub{color:var(--muted);max-width:700px}.pill{border:1px solid #2d5149;border-radius:99px;color:var(--accent2);padding:7px 12px;font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:16px}.panel{background:linear-gradient(145deg,#142020,#101819);border:1px solid var(--line);border-radius:16px;overflow:hidden}.panelhead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panelhead h2{font-size:14px;margin:0}.stage{position:relative;padding:12px;background:linear-gradient(#0e1718,#101a1a)}canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;border-radius:10px}.legend{display:flex;gap:18px;padding:12px 18px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--accent)}.dot.gray{background:#a6b1ae}.controls{padding:18px;display:grid;gap:18px}.control label{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:9px}.value{color:var(--accent2);font-variant-numeric:tabular-nums;font-weight:700}input[type=range]{width:100%;accent-color:var(--accent)}.switchrow{display:flex;gap:8px}.switchrow button,.actions button{background:#172626;color:var(--text);border:1px solid #2b4140;padding:10px 12px;border-radius:9px;cursor:pointer;font-weight:650}.switchrow button.active,.actions button.primary{background:#174d40;border-color:#2e9b7a;color:#dffff4}.actions{display:flex;gap:8px}.actions button{flex:1}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 18px 18px}.metric{background:#0d1717;border:1px solid #203231;border-radius:11px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:22px;letter-spacing:-.04em;margin-top:3px;font-variant-numeric:tabular-nums}.metric em{font-style:normal;color:var(--muted);font-size:11px}.status{padding:0 18px 16px;color:var(--muted);font-size:12px}.foot{margin-top:16px;padding:14px 17px;border:1px solid #3b4738;background:#171c16;border-radius:12px;color:#c5d0bd;font-size:12px}.foot b{color:#e5efda}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.top{display:block}.pill{display:inline-block;margin-top:12px}} 
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">ИНЖЕНЕРНЫЙ ПРОТОТИП · MVP</div><h1 class="title">Э.Х.О. Light</h1><div class="sub">Интерактивная 2D-модель подъёма груза с пассивной пружинной поддержкой спины. Сравните движение с экзоскелетом и без него.</div></div><div class="pill">● МОДЕЛЬ РАБОТАЕТ ЛОКАЛЬНО</div></header>
+<section class="layout">
+<div class="panel"><div class="panelhead"><h2>СИМУЛЯЦИЯ ДВИЖЕНИЯ</h2><span id="phaseLabel" class="value">ГОТОВ К ЗАПУСКУ</span></div><div class="stage"><canvas id="scene" width="960" height="600" aria-label="2D симуляция человека, поднимающего груз"></canvas></div><div class="legend"><span><i class="dot"></i>Э.Х.О. Light / пружинный элемент</span><span><i class="dot gray"></i>Тело и груз</span></div></div>
+<aside class="panel"><div class="panelhead"><h2>ПАРАМЕТРЫ МОДЕЛИ</h2></div><div class="controls">
+<div class="control"><label for="mass">Масса груза <span class="value" id="massVal">15 кг</span></label><input id="mass" type="range" min="5" max="40" step="1" value="15"></div>
+<div class="control"><label for="stiff">Жёсткость пружины <span class="value" id="stiffVal">260 Н·м/рад</span></label><input id="stiff" type="range" min="100" max="500" step="10" value="260"></div>
+<div class="control"><label for="speed">Скорость движения <span class="value" id="speedVal">1.0×</span></label><input id="speed" type="range" min=".5" max="2" step=".1" value="1"></div>
+<div class="control"><label>Режим сравнения</label><div class="switchrow"><button id="off" class="active">Без экзоскелета</button><button id="on">С Э.Х.О. Light</button></div></div>
+<div class="actions"><button id="play" class="primary">▶ Запустить</button><button id="reset">↺ Сбросить</button></div>
+</div><div class="metrics">
+<div class="metric"><small>Угол наклона корпуса</small><strong id="angle">0°</strong><em>от вертикали</em></div>
+<div class="metric"><small>Момент поддержки</small><strong id="torque">0 Н·м</strong><em>расчёт пружины</em></div>
+<div class="metric"><small>Запасённая энергия</small><strong id="energy">0 Дж</strong><em>упругая энергия</em></div>
+<div class="metric"><small>Доля компенсации</small><strong id="assist">0%</strong><em>от модельного момента</em></div>
+</div><div class="status" id="status">Нажмите «Запустить», чтобы начать цикл подъёма.</div></aside>
+</section>
+<div class="foot"><b>Важно:</b> это учебная концептуальная модель принципа работы пассивного экзоскелета. Пружина условно накапливает энергию при наклоне и возвращает её при разгибании. Модель не является медицинским или сертифицированным эргономическим расчётом, не учитывает индивидуальную биомеханику и не подтверждает характеристики физического изделия.</div>
+</main>
+<script>
+(()=>{const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d');
+let running=false,t=0,last=0,mode=false,raf=0;
+const mass=$('mass'),stiff=$('stiff'),speed=$('speed');
+function params(){ $('massVal').textContent=mass.value+' кг';$('stiffVal').textContent=stiff.value+' Н·м/рад';$('speedVal').textContent=Number(speed.value).toFixed(1)+'×';}
+function pose(x,y,a){return{x:x+Math.sin(a)*y,y:y+Math.cos(a)*y};}
+function line(a,b,color,w=9){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+function circle(p,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();}
+function draw(){
+ const W=960,H=600;ctx.clearRect(0,0,W,H);
+ const ground=500,hip={x:465,y:355},theta=.78*Math.sin(Math.PI*Math.min(1,t)); // bend then straighten
+ const shoulder=pose(hip.x,hip.y-175,theta),neck={x:shoulder.x+Math.sin(theta)*12,y:shoulder.y+Math.cos(theta)*12};
+ const head={x:neck.x+Math.sin(theta)*23,y:neck.y-28};
+ const knee={x:hip.x-12,y:ground-80},ankle={x:hip.x-8,y:ground-5};
+ const hand={x:shoulder.x+Math.sin(theta)*95+20,y:shoulder.y+Math.cos(theta)*95+22};
+ const boxX=hand.x+28,boxY=hand.y+15;
+ // floor and grid
+ ctx.strokeStyle='#1d3030';ctx.lineWidth=1;for(let x=30;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,30);ctx.lineTo(x,ground);ctx.stroke()}for(let y=50;y<ground;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(W-20,y);ctx.stroke()}
+ line({x:30,y:ground},{x:930,y:ground},'#61716e',3);
+ // legs
+ line(hip,knee,'#a8b7b2',15);line(knee,ankle,'#879792',13);line(ankle,{x:ankle.x+42,y:ground},'#879792',12);
+ // torso, arms
+ line(hip,shoulder,'#b8c5c0',24);line(shoulder,hand,'#9aa9a4',11);line(hand,{x:boxX+8,y:boxY+6},'#9aa9a4',8);
+ circle(head,22,'#c0ccc6');line(neck,shoulder,'#b8c5c0',12);
+ // exoskeleton passive spring / frame
+ if(mode){
+   const pelvis={x:hip.x-20,y:hip.y+12},upper={x:shoulder.x-20,y:shoulder.y+10};
+   line(pelvis,upper,'#39d6aa',7);
+   // spring coil
+   ctx.strokeStyle='#a1f0d7';ctx.lineWidth=4;ctx.beginPath();
+   const dx=upper.x-pelvis.x,dy=upper.y-pelvis.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+   for(let i=0;i<=12;i++){let f=i/12,off=(i===0||i===12)?0:(i%2?7:-7);let px=pelvis.x+dx*f+nx*off,py=pelvis.y+dy*f+ny*off;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
+   circle(pelvis,8,'#48d6ad');circle(upper,8,'#48d6ad');
+ }
+ // box
+ ctx.fillStyle='#bd9360';ctx.strokeStyle='#f0c58f';ctx.lineWidth=3;ctx.fillRect(boxX,boxY,78,68);ctx.strokeRect(boxX,boxY,78,68);
+ ctx.fillStyle='#382b20';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(mass.value+' кг',boxX+39,boxY+40);
+ // ground labels
+ ctx.fillStyle='#78918b';ctx.font='13px system-ui';ctx.textAlign='left';ctx.fillText('ПОЛ',36,ground+28);
+ ctx.fillStyle=mode?'#6ce0bd':'#a9b5b1';ctx.fillText(mode?'ПАССИВНАЯ ПРУЖИННАЯ ПОДДЕРЖКА ВКЛЮЧЕНА':'РЕЖИМ БЕЗ ЭКЗОСКЕЛЕТА',35,42);
+ // metrics
+ const deg=theta*180/Math.PI,k=Number(stiff.value),torque=mode?k*theta:0,energy=mode?.5*k*theta*theta:0;
+ const loadMoment=Number(mass.value)*9.81*.35*Math.sin(theta),pct=loadMoment>0?Math.min(100,torque/loadMoment*100):0;
+ $('angle').textContent=deg.toFixed(1)+'°';$('torque').textContent=torque.toFixed(1)+' Н·м';$('energy').textContent=energy.toFixed(1)+' Дж';$('assist').textContent=pct.toFixed(0)+'%';
+ $('phaseLabel').textContent=t<.5?'НАКЛОН / ЗАПАСАНИЕ':t<1?'РАЗГИБАНИЕ / ВОЗВРАТ':'ЦИКЛ ЗАВЕРШЁН';
+}
+function frame(now){if(!running)return;let dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt*Number(speed.value)/3.2;if(t>=1){t=1;running=false;$('play').textContent='▶ Повторить';$('status').textContent='Цикл завершён. Измените параметры или запустите повторно.';}draw();if(running)raf=requestAnimationFrame(frame);}
+function start(){if(t>=1)t=0;running=true;last=performance.now();$('play').textContent='Ⅱ Пауза';$('status').textContent='Выполняется модельный цикл наклона и подъёма груза.';raf=requestAnimationFrame(frame);}
+$('play').onclick=()=>{if(running){running=false;cancelAnimationFrame(raf);$('play').textContent='▶ Продолжить';$('status').textContent='Симуляция приостановлена.';}else start();};
+$('reset').onclick=()=>{running=false;cancelAnimationFrame(raf);t=0;$('play').textContent='▶ Запустить';$('status').textContent='Сброшено. Можно изменить параметры и запустить цикл.';draw();};
+$('off').onclick=()=>{mode=false;$('off').classList.add('active');$('on').classList.remove('active');draw();};
+$('on').onclick=()=>{mode=true;$('on').classList.add('active');$('off').classList.remove('active');draw();};
+[mass,stiff,speed].forEach(el=>el.addEventListener('input',()=>{params();draw();}));
+params();draw();
+})();
+</script></body></html>
