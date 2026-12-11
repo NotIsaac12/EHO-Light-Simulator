@@ -229,7 +229,7 @@ $('hAnimate').onclick=()=>{if(!moving&&phase>=12)phase=0;moving=!moving;$('hAnim
  }
  function updateHud(){ $('gSpeed').textContent=Math.abs(vx*.55).toFixed(1)+' м/с';$('gLoad').textContent=held?'В руках':box.air?'В полёте':'На земле';$('gDistance').textContent=box.air?'Летит':lastDistance?lastDistance.toFixed(1)+' м':'—';$('gScore').textContent=score.toFixed(1)+' м'}
  function tick(){let accel=player==='heavy'?.22:player==='pro'?.34:player==='light'?.29:.38,max=player==='heavy'?3.2:5.2;
- if(keys.has('a'))vx-=accel;if(keys.has('d'))vx+=accel;vx*=keys.has('a')||keys.has('d')?.985:.91;vx=Math.max(-max,Math.min(max,vx));x+=vx*2.1;x=Math.max(55,Math.min(940,x));crouch+=(keys.has('w')?1:0-crouch)*.14;if(!keys.has('w'))crouch*=.82;
+ if(keys.has('a'))vx-=accel;if(keys.has('d'))vx+=accel;vx*=keys.has('a')||keys.has('d')?.985:.91;vx=Math.max(-max,Math.min(max,vx));x+=vx*2.1;x=Math.max(55,Math.min(940,x));crouch+=( (keys.has('w')?1:0)-crouch)*.14;
  if(held&&keys.has(' '))charge=Math.min(80,charge+1);
  if(!held){box.x+=box.vx;box.y+=box.vy;if(box.air){box.vy+=.32;box.vx*=.995;if(box.y+box.h>=ground){box.y=ground-box.h;box.vy=0;box.vx=0;box.air=false;let dist=Math.max(0,(box.x-300)/45);lastDistance=dist;score=Math.max(score,dist);$('gameState').textContent='ГРУЗ ПРИЗЕМЛИЛСЯ';$('gTip').textContent='Результат: '+dist.toFixed(1)+' м. Нажми R для новой попытки.';}}else{box.y=ground-box.h;}}
  draw();updateHud();requestAnimationFrame(tick)}
