@@ -48,63 +48,21 @@ function gravityMoment(s){return (torsoMass()*g*torsoCom+Number(mass.value)*g*lo
 function springMoment(s,enabled){return enabled?Number(stiff.value)*s.theta:0;}function proMotorMoment(s){return Math.min(400,Math.max(0,gravityMoment(s)*.95));}
 function integrate(s,mode,dt){let mg=gravityMoment(s),ms=mode==="light"?springMoment(s,true):mode==="pro"?proMotorMoment(s):0,mm=Number(muscle.value);let inertia=torsoI()+Number(mass.value)*loadArm*loadArm;let alpha=(mg-mm-ms-damping*s.omega)/inertia;s.omega+=alpha*dt;s.theta+=s.omega*dt;if(s.theta<0){s.theta=0;s.omega=Math.max(0,s.omega)}if(s.theta>1.18){s.theta=1.18;s.omega=Math.min(0,s.omega)}let kneeTarget=clamp(s.theta*.62,0,35*Math.PI/180),kneeInertia=1.8,kneeGravity=Number(bodyMass.value)*.10*g*.22*Math.sin(s.knee),kneeMuscle=42*(s.knee/Math.max(kneeTarget,.08));let kneeAlpha=(kneeGravity-kneeMuscle-5*s.kneeOmega)/kneeInertia;s.kneeOmega+=kneeAlpha*dt;s.knee+=s.kneeOmega*dt;s.knee=clamp(s.knee,0,42*Math.PI/180);if(s.knee===0&&s.kneeOmega<0)s.kneeOmega=0;if(s.knee===42*Math.PI/180&&s.kneeOmega>0)s.kneeOmega=0}
 function fmt(x){return x.toFixed(1)}
-function person(cx,s,mode){
-const ground=478,p=clamp(elapsed/12,0,1),lift=clamp((p-.08)/.55,0,1);
-const theta=s.theta,hip={x:cx-5,y:ground-158},shoulder={x:hip.x+Math.sin(theta)*102,y:hip.y-Math.cos(theta)*102};
-const neck={x:shoulder.x+8,y:shoulder.y-5},head={x:neck.x+8,y:neck.y-24};
-const box={x:cx+92,y:ground-75-lift*112,w:54,h:48};
-const handNear={x:box.x+box.w-2,y:box.y+26},handFar={x:box.x+8,y:box.y+20};
-const elbowNear={x:(shoulder.x+handNear.x)/2+15,y:(shoulder.y+handNear.y)/2+12};
-const elbowFar={x:(shoulder.x+handFar.x)/2-5,y:(shoulder.y+handFar.y)/2+26};
-const kneeNear={x:hip.x+28,y:ground-82},kneeFar={x:hip.x-24,y:ground-77};
-const ankleNear={x:hip.x+15,y:ground-8},ankleFar={x:hip.x-29,y:ground-8};
-function line(a,b,color,w){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-function joint(a,r,color='#d4ddd8'){ctx.fillStyle=color;ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.fill()}
-function polygon(points,fill,stroke){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}
-ctx.strokeStyle='#64736f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-145,ground);ctx.lineTo(cx+178,ground);ctx.stroke();
-// Far leg, then near leg. Knees bend naturally while the feet remain planted.
-line({x:hip.x-7,y:hip.y+4},kneeFar,'#53645f',16);line(kneeFar,ankleFar,'#53645f',13);line(ankleFar,{x:ankleFar.x+24,y:ground-2},'#53645f',10);
-joint(kneeFar,6,'#87958f');
-line({x:hip.x+4,y:hip.y+5},kneeNear,'#71827b',19);line(kneeNear,ankleNear,'#71827b',15);line(ankleNear,{x:ankleNear.x+35,y:ground-2},'#71827b',11);
-joint(kneeNear,7,'#c4cec8');
-// Torso as a shaped, clothed body rather than a single thick line.
-const shoulderBack={x:shoulder.x-17,y:shoulder.y+5},shoulderFront={x:shoulder.x+17,y:shoulder.y+8};
-const waistFront={x:hip.x+18,y:hip.y-8},waistBack={x:hip.x-15,y:hip.y-5};
-polygon([shoulderBack,shoulderFront,{x:shoulder.x+13,y:shoulder.y+35},{x:hip.x+17,y:hip.y-2},waistBack,{x:shoulder.x-12,y:shoulder.y+34}],'#788c84','#a9b8b0');
-line(neck,shoulder,'#d0d9d4',9);joint(head,15,'#d5b9a2');
-ctx.fillStyle='#28332f';ctx.beginPath();ctx.arc(head.x+1,head.y-3,15,Math.PI,Math.PI*2);ctx.fill();
-ctx.fillStyle='#e7efeb';ctx.beginPath();ctx.arc(head.x+13,head.y+1,2,0,Math.PI*2);ctx.fill();
-// Far arm is drawn behind the torso; near arm in front. Both visibly reach the crate.
-line(shoulder,elbowFar,'#596b64',10);line(elbowFar,handFar,'#596b64',9);joint(elbowFar,5,'#a8b5ae');
-line(shoulder,elbowNear,'#879890',12);line(elbowNear,handNear,'#879890',10);joint(elbowNear,6,'#c4cec8');
-line(handFar,{x:handFar.x+8,y:handFar.y+3},'#d1b49a',6);line(handNear,{x:handNear.x+4,y:handNear.y+2},'#d1b49a',6);
-// Exoskeleton overlays the body silhouette and follows its posture.
-if(mode==='light'||mode==='pro'){
-const low={x:hip.x-19,y:hip.y+8},up={x:shoulder.x-20,y:shoulder.y+8};
-line(low,up,'#207e65',8);joint(low,6,'#65e0b9');joint(up,6,'#65e0b9');
-const dx=up.x-low.x,dy=up.y-low.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
-ctx.strokeStyle='#8af0d0';ctx.lineWidth=3;ctx.beginPath();
-for(let i=0;i<=18;i++){const f=i/18,o=(i===0||i===18)?0:(i%2?5:-5),x=low.x+dx*f+nx*o,y=low.y+dy*f+ny*o;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
-if(mode==='pro'){
-const pelvisL={x:hip.x-22,y:hip.y+10},pelvisR={x:hip.x+21,y:hip.y+10};
-const shoulderL={x:shoulder.x-19,y:shoulder.y+5},shoulderR={x:shoulder.x+18,y:shoulder.y+5};
-line(pelvisL,pelvisR,'#218b6d',9);line(shoulderL,shoulderR,'#218b6d',8);
-line(shoulderR,elbowNear,'#218b6d',7);line(elbowNear,handNear,'#218b6d',6);
-line(pelvisL,kneeNear,'#218b6d',7);line(kneeNear,ankleNear,'#218b6d',6);
-line(pelvisR,kneeFar,'#218b6d',6);line(kneeFar,ankleFar,'#218b6d',5);
-for(const q of [pelvisL,pelvisR,shoulderL,shoulderR,kneeNear,kneeFar])joint(q,6,'#9af0d4');
-}
-}
-// Cargo is in front of the worker, supported by both hands.
-ctx.fillStyle='#bd9360';ctx.strokeStyle='#f0c58f';ctx.lineWidth=2;ctx.fillRect(box.x,box.y,box.w,box.h);ctx.strokeRect(box.x,box.y,box.w,box.h);
-ctx.strokeStyle='#e4bd8b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(box.x+8,box.y+8);ctx.lineTo(box.x+box.w-8,box.y+8);ctx.stroke();
-ctx.fillStyle='#33271e';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(mass.value+' кг',box.x+box.w/2,box.y+29);
-// Torque indicators at the hip.
-const mg=gravityMoment(s),ms=mode==='light'?springMoment(s,true):mode==='pro'?proMotorMoment(s):0,baseX=hip.x,baseY=hip.y-18;
-function arrow(x,y,dx,color){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y);ctx.stroke();const d=dx>=0?1:-1;ctx.beginPath();ctx.moveTo(x+dx,y);ctx.lineTo(x+dx-9*d,y-5);ctx.lineTo(x+dx-9*d,y+5);ctx.fill()}
-arrow(baseX-5,baseY,clamp(mg*.45,12,65),'#ff887d');if(mode!=='none')arrow(baseX-5,baseY+15,-clamp(ms*.45,12,60),'#4cddb2');
-ctx.fillStyle='#e2ece7';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(mode==='none'?'БЕЗ ЭКЗОСКЕЛЕТА':mode==='light'?'Э.Х.О. LIGHT':'Э.Х.О. PRO',cx,30);
-ctx.fillStyle='#91a5a2';ctx.font='11px system-ui';ctx.fillText(mode==='none'?'только мышечная работа':mode==='light'?'пассивная пружинная поддержка':'активные электроприводы',cx,49);
+function person(cx,s,mode){let ground=478,squat=clamp(s.theta/initial,0,1),hip={x:cx,y:ground-(190-43*squat)},a=s.theta,L=137,shoulder={x:hip.x+Math.sin(a)*L,y:hip.y-Math.cos(a)*L},neck={x:shoulder.x+Math.sin(a)*12,y:shoulder.y-Math.cos(a)*12},head={x:neck.x+Math.sin(a)*16,y:neck.y-24};
+// Two-link leg inverse kinematics: feet stay on the floor while the knees flex in the lowered posture and extend during the lift.
+let ankle={x:cx-4,y:ground-8},foot={x:cx+38,y:ground},dx=hip.x-ankle.x,dy=hip.y-ankle.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,perpX=-uy,perpY=ux,half=Math.min(100,d/2),height=Math.sqrt(Math.max(0,10000-half*half)),knee={x:(hip.x+ankle.x)/2+perpX*height*(s.knee/(35*Math.PI/180)),y:(hip.y+ankle.y)/2+perpY*height*(s.knee/(35*Math.PI/180))};let elbow={x:shoulder.x+Math.cos(a)*48+Math.sin(a)*14,y:shoulder.y+Math.sin(a)*48+Math.cos(a)*14},hand={x:elbow.x+Math.cos(a)*47+Math.sin(a)*9,y:elbow.y+Math.sin(a)*47+Math.cos(a)*9};let box={x:hand.x+4,y:hand.y-18};
+function seg(p,q,color,w){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
+function joint(p,r){ctx.fillStyle='#c2cec9';ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}
+seg({x:cx-150,y:ground},{x:cx+180,y:ground},'#64736f',2);
+seg(hip,knee,'#8e9e98',17);seg(knee,ankle,'#8e9e98',14);seg(ankle,foot,'#8e9e98',11);joint(knee,8);
+seg(hip,shoulder,'#c4d0ca',23);joint(hip,8);joint(shoulder,7);seg(shoulder,elbow,'#aab8b2',11);seg(elbow,hand,'#aab8b2',9);joint(elbow,6);joint(hand,5);seg(neck,shoulder,'#c4d0ca',10);joint(head,18);
+// Exoskeleton frame follows body angle and visibly bridges pelvis and upper torso.
+if(mode==="light"||mode==="pro"){let low={x:hip.x-16,y:hip.y+8},up={x:shoulder.x-17,y:shoulder.y+8};seg(low,up,'#279c7b',8);let dx=up.x-low.x,dy=up.y-low.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;ctx.strokeStyle='#6ce7c1';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=18;i++){let f=i/18,o=(i===0||i===18)?0:(i%2?6:-6),x=low.x+dx*f+nx*o,y=low.y+dy*f+ny*o;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();joint(low,6);joint(up,6);}
+ctx.fillStyle='#bd9360';ctx.strokeStyle='#f0c58f';ctx.lineWidth=2;ctx.fillRect(box.x,box.y,58,48);ctx.strokeRect(box.x,box.y,58,48);ctx.fillStyle='#33271e';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(mass.value+' кг',box.x+29,box.y+29);
+// gravity and spring torque arrows at the hip
+let mg=gravityMoment(s),ms=mode==="light"?springMoment(s,true):mode==="pro"?proMotorMoment(s):0,baseX=hip.x,baseY=hip.y-18;function arrow(x,y,dx,color){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y);ctx.stroke();let d=dx>=0?1:-1;ctx.beginPath();ctx.moveTo(x+dx,y);ctx.lineTo(x+dx-10*d,y-6);ctx.lineTo(x+dx-10*d,y+6);ctx.fill();}
+arrow(baseX-5,baseY,clamp(mg*.45,12,75),'#ff887d');if(mode!=="none")arrow(baseX-5,baseY+19,-clamp(ms*.45,12,70),'#4cddb2');
+ctx.fillStyle='#e2ece7';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(mode==="none"?'БЕЗ ЭКЗОСКЕЛЕТА':mode==="light"?'Э.Х.О. LIGHT':'Э.Х.О. PRO',cx,30);ctx.fillStyle='#91a5a2';ctx.font='11px system-ui';ctx.fillText(mode==="none"?'только мышечная работа':mode==="light"?'пассивная пружинная поддержка':'активные электроприводы',cx,49);
 }
 function draw(){ctx.clearRect(0,0,1200,500);ctx.fillStyle="#0d1718";ctx.fillRect(0,0,1200,500);ctx.strokeStyle='#243533';ctx.lineWidth=1;for(let x=0;x<1200;x+=32){ctx.beginPath();ctx.moveTo(x,65);ctx.lineTo(x,478);ctx.stroke()}for(let y=65;y<478;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1200,y);ctx.stroke()}ctx.strokeStyle='#354a47';ctx.beginPath();ctx.moveTo(400,15);ctx.lineTo(400,490);ctx.moveTo(800,15);ctx.lineTo(800,490);ctx.stroke();person(190,A,"none");person(600,B,"light");person(1010,C,"pro");
 let ga=gravityMoment(A),gb=gravityMoment(B),gc=gravityMoment(C),sb=springMoment(B,true),mc=proMotorMoment(C);$('personInfo1').textContent=`Масса тела: ${bodyMass.value} кг · масса корпуса: ${fmt(torsoMass())} кг`;$('personInfo2').textContent=`Наклон: ${fmt(A.theta*180/Math.PI)}° · масса груза: ${mass.value} кг`;$('exoInfo1').textContent=`Пружинный элемент: ${stiff.value} Н·м/рад · момент: ${fmt(sb)} Н·м`;$("exoInfo2").textContent=`Масса тела: ${bodyMass.value} кг · наклон: ${fmt(B.theta*180/Math.PI)}°`;$("proInfo1").textContent=`Приводы суставов: активная поддержка · момент ${fmt(mc)} Н·м`;$("proInfo2").textContent=`Каркас корпуса, рук и ног · наклон: ${fmt(C.theta*180/Math.PI)}°`;
