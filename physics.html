@@ -41,7 +41,7 @@ function pick(){
  const p=player.translation(),reach=mode==='heavy'?cfg.hReach:.62;
  const hand={x:p.x+face*(reach+.23),y:p.y+.25+crouch*.25};
  cargo.setTranslation(hand,true);cargo.setLinvel({x:0,y:0},true);cargo.setAngvel(0,true);
- grip=world.createImpulseJoint(RAPIER.JointData.fixed({x:face*(reach+.23),y:.25+crouch*.25},0,{x:0,y:0},0),player,cargo,true);
+ grip=world.createImpulseJoint(RAPIER.JointData.fixed({x:face*(reach+.23),y:.25+crouch*.25},0,{x:0,y:0},0),player,cargo,true);grip.setContactsEnabled(false);
  $('cargoState').textContent='В руках';
 }
 function throwBox(){if(grip){world.removeImpulseJoint(grip,true);grip=null}const power=mode==='pro'?8.5:mode==='heavy'?Math.min(12,cfg.hTorque/450):7;cargo.applyImpulse({x:face*power,y:4.2},true)}
