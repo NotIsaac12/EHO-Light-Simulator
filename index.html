@@ -139,8 +139,8 @@ c.fillStyle='#4cddb2';c.font='bold 18px system-ui';c.textAlign='center';c.fillTe
 bolt(510,250);bolt(713,250);bolt(540,350);bolt(681,350);
 // Two articulated industrial arms, one on each side, with shoulder motors, elbows, wrist forks.
 const armLift=clamp((phase/12-.08)/.55,0,1);
-const Ls={x:510,y:225},Le={x:430+armLift*5,y:350-armLift*75},Lw={x:390+armLift*10,y:440-armLift*145};
-const Rs={x:710,y:225},Re={x:790+armLift*8,y:350-armLift*75},Rw={x:850+armLift*12,y:440-armLift*145};
+const Ls={x:510,y:225},Le={x:465+armLift*5,y:350-armLift*75},Lw={x:570+armLift*4,y:440-armLift*145};
+const Rs={x:710,y:225},Re={x:775+armLift*8,y:350-armLift*75},Rw={x:670+armLift*4,y:440-armLift*145};
 for(const [s,e,w] of [[Ls,Le,Lw],[Rs,Re,Rw]]){
 line(s,e,29,'#287f69');line(e,w,24,'#27745f');
 poly([[s.x-17,s.y-17],[s.x+17,s.y-17],[s.x+23,s.y+19],[s.x-18,s.y+22]],'#244c40','#62dcb5',4);
