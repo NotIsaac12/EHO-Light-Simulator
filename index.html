@@ -50,10 +50,21 @@ seg({x:cx-150,y:ground},{x:cx+180,y:ground},'#64736f',2);
 seg(hip,knee,'#8e9e98',17);seg(knee,ankle,'#8e9e98',14);seg(ankle,foot,'#8e9e98',11);joint(knee,8);
 seg(hip,shoulder,'#c4d0ca',23);joint(hip,8);joint(shoulder,7);seg(shoulder,elbow,'#aab8b2',11);seg(elbow,hand,'#aab8b2',9);joint(elbow,6);joint(hand,5);seg(neck,shoulder,'#c4d0ca',10);joint(head,18);
 // Exoskeleton frame follows body angle and visibly bridges pelvis and upper torso.
-if(mode==="light"||mode==="pro"){let low={x:hip.x-16,y:hip.y+8},up={x:shoulder.x-17,y:shoulder.y+8};seg(low,up,'#279c7b',8);let dx=up.x-low.x,dy=up.y-low.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;ctx.strokeStyle='#6ce7c1';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=18;i++){let f=i/18,o=(i===0||i===18)?0:(i%2?6:-6),x=low.x+dx*f+nx*o,y=low.y+dy*f+ny*o;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();joint(low,6);joint(up,6);}
+if(mode==="light"||mode==="pro"){let low={x:hip.x-16,y:hip.y+8},up={x:shoulder.x-17,y:shoulder.y+8};seg(low,up,'#279c7b',8);let dx=up.x-low.x,dy=up.y-low.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;ctx.strokeStyle='#6ce7c1';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=18;i++){let f=i/18,o=(i===0||i===18)?0:(i%2?6:-6),x=low.x+dx*f+nx*o,y=low.y+dy*f+ny*o;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();joint(low,6);joint(up,6);
+if(mode==="pro"){
+// Full-body powered frame: shoulder rails, arm links, pelvis belt, thigh/shin rails and motorized joints.
+let pelvisL={x:hip.x-22,y:hip.y+13},pelvisR={x:hip.x+18,y:hip.y+13};
+let shL={x:shoulder.x-21,y:shoulder.y+5},shR={x:shoulder.x+18,y:shoulder.y+5};
+seg(pelvisL,pelvisR,"#279c7b",9);seg(shL,shR,"#279c7b",8);
+seg(shL,{x:elbow.x-8,y:elbow.y},"#279c7b",6);seg({x:elbow.x-8,y:elbow.y},{x:hand.x-4,y:hand.y},"#279c7b",5);
+seg(pelvisL,{x:knee.x-10,y:knee.y},"#279c7b",7);seg({x:knee.x-10,y:knee.y},{x:ankle.x-10,y:ankle.y},"#279c7b",6);
+seg(pelvisR,{x:knee.x+8,y:knee.y},"#279c7b",6);seg({x:knee.x+8,y:knee.y},{x:ankle.x+7,y:ankle.y},"#279c7b",5);
+for(const p of [pelvisL,pelvisR,shL,shR,{x:elbow.x-8,y:elbow.y},{x:knee.x-10,y:knee.y},{x:ankle.x-10,y:ankle.y}]){ctx.fillStyle="#a5f3d9";ctx.strokeStyle="#176b55";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ctx.fillStyle="#4cddb2";ctx.fillRect(hip.x-25,hip.y-2,48,13);
+}}
 ctx.fillStyle='#bd9360';ctx.strokeStyle='#f0c58f';ctx.lineWidth=2;ctx.fillRect(box.x,box.y,58,48);ctx.strokeRect(box.x,box.y,58,48);ctx.fillStyle='#33271e';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(mass.value+' кг',box.x+29,box.y+29);
 // gravity and spring torque arrows at the hip
-let mg=gravityMoment(s),ms=springMoment(s,enabled),baseX=hip.x,baseY=hip.y-18;function arrow(x,y,dx,color){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y);ctx.stroke();let d=dx>=0?1:-1;ctx.beginPath();ctx.moveTo(x+dx,y);ctx.lineTo(x+dx-10*d,y-6);ctx.lineTo(x+dx-10*d,y+6);ctx.fill();}
+let mg=gravityMoment(s),ms=mode==="light"?springMoment(s,true):mode==="pro"?proMotorMoment(s):0,baseX=hip.x,baseY=hip.y-18;function arrow(x,y,dx,color){ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y);ctx.stroke();let d=dx>=0?1:-1;ctx.beginPath();ctx.moveTo(x+dx,y);ctx.lineTo(x+dx-10*d,y-6);ctx.lineTo(x+dx-10*d,y+6);ctx.fill();}
 arrow(baseX-5,baseY,clamp(mg*.45,12,75),'#ff887d');if(mode!=="none")arrow(baseX-5,baseY+19,-clamp(ms*.45,12,70),'#4cddb2');
 ctx.fillStyle='#e2ece7';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(mode==="none"?"БЕЗ ЭКЗОСКЕЛЕТА":mode==="light"?"Э.Х.О. LIGHT":"Э.Х.О. PRO",cx,30);ctx.fillStyle="#91a5a2";ctx.font="11px system-ui";ctx.fillText(mode==="none"?"только мышечная работа":mode==="light"?"пассивная пружинная поддержка":"активные электроприводы",cx,49);
 }
