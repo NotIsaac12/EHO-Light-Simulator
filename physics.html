@@ -23,7 +23,7 @@ for(const id of Object.keys(cfg)){const el=$(id),out=$(id+'V');el.addEventListen
 let world,bodies=[],actor={},cargo,grip=null,mode='human',paused=false,last=0,drag=false;
 const scale=105,origin={x:250,y:520},screen=p=>({x:origin.x+p.x*scale,y:origin.y-p.y*scale});
 function makeBody(x,y,w,h,m,color,fixed=false){const d=fixed?RAPIER.RigidBodyDesc.fixed():RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y).setLinearDamping(.35).setAngularDamping(1.1);const b=world.createRigidBody(d);world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2).setDensity(m/(w*h)).setFriction(.9).setRestitution(0),b);b.data={w,h,color};bodies.push(b);return b}
-function hinge(a,b,ax,ay,bx,by){return world.createImpulseJoint(RAPIER.JointData.revolute({x:ax,y:ay},{x:bx,y:by}),a,b,true)}
+function hinge(a,b,ax,ay,bx,by){const joint=world.createImpulseJoint(RAPIER.JointData.revolute({x:ax,y:ay},{x:bx,y:by}),a,b,true);joint.setContactsEnabled(false);return joint}
 function setup(){world=new RAPIER.World({x:0,y:-9.81});world.timestep=1/60;world.numSolverIterations=12;world.numInternalPgsIterations=4;bodies=[];grip=null;makeBody(4.5,-.15,30,.3,1,'#50645b',true);
 const heavy=mode==='heavy',f=heavy?2.3:1,m=heavy?cfg.hMass:cfg.bodyMass;
 const pelvis=makeBody(2.4,1.05,.48*f,.28*f,m*.18,heavy?'#397b68':'#aabbb3');
@@ -41,7 +41,7 @@ hinge(pelvis,t2,.12*f,-.14*f,0,.25*f);
 hinge(t2,s2,0,-.25*f,0,.2*f);
 const reach=heavy?cfg.hReach:.72;
 const arm=makeBody(2.4+reach*.48,1.73,.16*f,reach*f,m*.06,heavy?'#3e9478':'#aebdb6');
-hinge(torso,arm,.21*f,.29*f,-.08*f,.29*f);
+hinge(torso,arm,.21*f,.29*f,-reach*.48*f,reach*.29*f);
 const head=makeBody(2.4,2.26,.32*f,.32*f,m*.04,'#c5d1cc');
 hinge(torso,head,0,.46*f,0,-.16*f);
 actor={pelvis,torso,arm,head};
